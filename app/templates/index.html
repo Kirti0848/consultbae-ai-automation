@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ConsultBae — Audio Submission</title>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px; color: #222; }
+  h1 { font-size: 1.3rem; }
+  label { display: block; margin-top: 16px; font-weight: 600; font-size: 0.9rem; }
+  input[type=text], input[type=tel] { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+  button { margin-top: 10px; padding: 8px 14px; border-radius: 6px; border: 1px solid #333; background: #fff; cursor: pointer; }
+  button.primary { background: #222; color: #fff; }
+  #recStatus { font-size: 0.85rem; color: #666; margin-top: 6px; }
+  audio { width: 100%; margin-top: 10px; display: none; }
+  .tabs { display: flex; gap: 8px; margin-top: 16px; }
+  .tabs button { flex: 1; }
+  .tabs button.active { background: #222; color: #fff; }
+  section { display: none; margin-top: 10px; }
+  section.active { display: block; }
+  footer { margin-top: 24px; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<h1>Submit a voice recording</h1>
+<form id="form" action="/submit" method="post" enctype="multipart/form-data">
+  <label>Name</label>
+  <input type="text" name="name" required>
+
+  <label>Phone number</label>
+  <input type="tel" name="phone" required placeholder="+91 9xxxxxxxxx">
+
+  <div class="tabs">
+    <button type="button" id="tabRecord" class="active">Record</button>
+    <button type="button" id="tabUpload">Upload file</button>
+  </div>
+
+  <section id="recordSection" class="active">
+    <button type="button" id="recBtn">Start recording</button>
+    <div id="recStatus"></div>
+    <audio id="preview" controls></audio>
+  </section>
+
+  <section id="uploadSection">
+    <label>Audio file</label>
+    <input type="file" id="fileInput" accept="audio/*">
+  </section>
+
+  <button type="submit" class="primary">Submit</button>
+</form>
+
+<footer><a href="/submissions">View all submissions →</a></footer>
+
+<script>
+const tabRecord = document.getElementById('tabRecord');
+const tabUpload = document.getElementById('tabUpload');
+const recordSection = document.getElementById('recordSection');
+const uploadSection = document.getElementById('uploadSection');
+tabRecord.onclick = () => { tabRecord.classList.add('active'); tabUpload.classList.remove('active'); recordSection.classList.add('active'); uploadSection.classList.remove('active'); };
+tabUpload.onclick = () => { tabUpload.classList.add('active'); tabRecord.classList.remove('active'); uploadSection.classList.add('active'); recordSection.classList.remove('active'); };
+
+let mediaRecorder, chunks = [], recordedBlob = null;
+const recBtn = document.getElementById('recBtn');
+const recStatus = document.getElementById('recStatus');
+const preview = document.getElementById('preview');
+
+recBtn.onclick = async () => {
+  if (recBtn.textContent === 'Start recording') {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => chunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      recordedBlob = new Blob(chunks, { type: 'audio/webm' });
+      preview.src = URL.createObjectURL(recordedBlob);
+      preview.style.display = 'block';
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start();
+    recBtn.textContent = 'Stop recording';
+    recStatus.textContent = 'Recording...';
+  } else {
+    mediaRecorder.stop();
+    recBtn.textContent = 'Start recording';
+    recStatus.textContent = 'Recorded. You can play it back below or re-record.';
+  }
+};
+
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const fileInput = document.getElementById('fileInput');
+  if (uploadSection.classList.contains('active') && fileInput.files[0]) {
+    formData.append('audio', fileInput.files[0]);
+  } else if (recordedBlob) {
+    formData.append('audio', recordedBlob, 'recording.webm');
+  } else {
+    alert('Record audio or choose a file first.');
+    return;
+  }
+  fetch('/submit', { method: 'POST', body: formData })
+    .then(res => { if (res.redirected) window.location.href = res.url; else res.text().then(t => alert(t)); });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ConsultBae — Submissions</title>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #222; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  th { background: #fafafa; }
+  audio { width: 180px; height: 32px; }
+  a.back { font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<a class="back" href="/">← Submit another</a>
+<h1>All submissions ({{ rows|length }})</h1>
+<table>
+<tr>
+  <th>Name</th><th>Phone</th><th>Linked person</th><th>Play</th>
+  <th>Duration (s)</th><th>Sample rate (Hz)</th><th>Bitrate (kbps)</th><th>Loudness (dBFS)</th>
+  <th>Quality</th><th>Submitted</th>
+</tr>
+{% for r in rows %}
+<tr>
+  <td>{{ r['name'] }}</td>
+  <td>{{ r['phone'] }}</td>
+  <td>{{ 'matched (#' ~ r['person_id'] ~ ')' if r['person_id'] else '—' }}</td>
+  <td><audio controls src="/static/audio/{{ r['filename'] }}"></audio></td>
+  <td>{{ r['duration_sec'] }}</td>
+  <td>{{ r['sample_rate_hz'] }}</td>
+  <td>{{ r['bitrate_kbps'] }}</td>
+  <td>{{ r['loudness_dbfs'] }}</td>
+  <td>{{ r['noise_estimate'] }}</td>
+  <td>{{ r['submitted_at'] }}</td>
+</tr>
+{% endfor %}
+</table>
+</body>
+</html>

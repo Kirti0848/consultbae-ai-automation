@@ -1,0 +1,115 @@
+{
+  "name": "ConsultBae - New Candidate Duplicate Check",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-candidate",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "1f2f2b1a-0001-4a11-8a11-000000000001",
+      "name": "Webhook - New Candidate",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "new-candidate"
+    },
+    {
+      "parameters": {
+        "jsonData": "={{ JSON.stringify({ name: $json.body.name, email: ($json.body.email || '').toLowerCase().trim(), phone: ($json.body.phone || '').replace(/\\D/g, '').slice(-10) }) }}",
+        "options": {}
+      },
+      "id": "1f2f2b1a-0002-4a11-8a11-000000000002",
+      "name": "Normalize Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/check-duplicate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "1f2f2b1a-0003-4a11-8a11-000000000003",
+      "name": "Check DB for Duplicate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300],
+      "notes": "Calls the Flask app's /api/check-duplicate endpoint (see app/app.py) which queries the merged `people` table from Task 1 by normalized email/phone."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.duplicate }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1f2f2b1a-0004-4a11-8a11-000000000004",
+      "name": "Is Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "automations@consultbae.com",
+        "toEmail": "hiring-team@consultbae.com",
+        "subject": "=Possible duplicate candidate: {{ $json.full_name }}",
+        "text": "=A new candidate submission matched an existing person already in the merged database.\n\nName: {{ $json.full_name }}\nExisting person_id: {{ $json.person_id }}\nAlready seen in: {{ $json.sources }}\nMatched on: {{ $json.matched_on }}\n\nCheck before creating a duplicate record.",
+        "options": {}
+      },
+      "id": "1f2f2b1a-0005-4a11-8a11-000000000005",
+      "name": "Send Duplicate Alert (Email)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1140, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"new_candidate_ok\" }) }}",
+        "options": {}
+      },
+      "id": "1f2f2b1a-0006-4a11-8a11-000000000006",
+      "name": "No Duplicate - No-op",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1140, 420]
+    }
+  ],
+  "connections": {
+    "Webhook - New Candidate": {
+      "main": [[{ "node": "Normalize Fields", "type": "main", "index": 0 }]]
+    },
+    "Normalize Fields": {
+      "main": [[{ "node": "Check DB for Duplicate", "type": "main", "index": 0 }]]
+    },
+    "Check DB for Duplicate": {
+      "main": [[{ "node": "Is Duplicate?", "type": "main", "index": 0 }]]
+    },
+    "Is Duplicate?": {
+      "main": [
+        [{ "node": "Send Duplicate Alert (Email)", "type": "main", "index": 0 }],
+        [{ "node": "No Duplicate - No-op", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "description": "Trigger: POST a new candidate (name/email/phone) to the webhook, e.g. from a form or another system. The flow normalizes the fields the same way db/merge.py does, calls the Flask app's /api/check-duplicate endpoint against the Task 1 merged database, and emails the hiring team if this person already exists under a different source. Swap the Email node for a Slack node if you'd rather alert in Slack."
+  }
+}

@@ -1,0 +1,6 @@
+consultbae.db
+app/static/audio/*
+!app/static/audio/.gitkeep
+venv/
+__pycache__/
+*.pyc
