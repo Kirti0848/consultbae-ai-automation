@@ -72,19 +72,19 @@ See [`reports/stretch_scale_to_5000.md`](reports/stretch_scale_to_5000.md).
 > process, not this scaffold.
 
 **1. Matching people across files with no common ID**
-- What happened:
-- What I searched / asked AI:
-- What I rejected and why:
-- How I actually got unstuck:
+- What happened: `naukri_applicants` me email aur phone dono the, lekin `gig_workers` me sirf email aur `cbnexus_contacts` me sirf phone tha. Teeno files me koi ek common ID nahi thi.
+- What I searched / asked AI: Maine union-find/graph approach sochi: har row ek node, matching email ya phone par edge, aur connected component ek person.
+- What I rejected and why: Sirf email ya sirf phone se match karna reject kiya, kyunki dono me se koi ek akela teeno sources ko cross-link nahi kar sakta; naukri bridge hai.
+- How I actually got unstuck: Union-find implement kiya, jisse `gig_workers` aur `cbnexus_contacts` naukri ke through transitively connect ho gaye bina direct shared field ke.
 
-**2. Audio properties (duration / sample rate / bitrate / loudness) from a browser recording**
-- What happened:
-- What I searched / asked AI:
-- What I rejected and why:
-- How I actually got unstuck:
+**2. Audio properties (duration / sample rate / bitrate / loudness) se error**
+- What happened: Audio submit karte waqt mujhe `WinError 2: The system cannot find the file specified` mila.
+- What I searched / asked AI: Maine dekha ki `pydub` properties nikalne ke liye FFmpeg use karta hai, aur mere Windows system par FFmpeg installed nahi tha.
+- What I rejected and why: Winget se install karne ke baad naya terminal khola, par command phir bhi not recognized thi; sirf terminal tab kholna kaafi nahi tha.
+- How I actually got unstuck: Maine poora VS Code band karke dobara khola, jis se PATH refresh hua aur FFmpeg command kaam karne lagi.
 
-**3. (pick your own third one — n8n node config, deployment, CORS, whatever actually cost you time)**
-- What happened:
-- What I searched / asked AI:
-- What I rejected and why:
-- How I actually got unstuck:
+**3. ngrok se localhost ko n8n cloud se connect karna**
+- What happened: n8n Cloud ko local Flask app (`localhost:5000`) se connect karne ke liye ngrok chahiye tha. Winget ne purana 3.3.1 version install kiya, jo n8n authentication ke saath fail hua; minimum 3.20 chahiye tha.
+- What I searched / asked AI: Maine ngrok.com se fresh zip manually download karke project folder me extract kiya.
+- What I rejected and why: File extract hone ke baad bhi not recognized thi, kyunki Windows Defender ne `Trojan:Win32/Kepavll!rfn` kehkar quarantine kar diya. Attacker-command warning ko bina 100% certainty override karna risky laga.
+- How I actually got unstuck: Maine ngrok skip karke decision document kiya. n8n workflow ka structure aur duplicate-detection logic sahi import ho chuka hai, jo video me live localhost connection ke bina dikhaya jayega.
